@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prancheta Tática — Basquete</title>
+<style>
+  :root{
+    --court:#c8742e; --line:#f4ead8; --ink:#10141c; --panel:#171c26;
+    --panel-2:#1f2632; --txt:#e7ecf3; --muted:#8a94a6; --accent:#ff7a2f;
+    --teamA:#2f7bff; --teamB:#ff3b54; --ball:#f7a325;
+    --font:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:var(--ink);color:var(--txt);font-family:var(--font);-webkit-font-smoothing:antialiased;overflow:hidden}
+  .app{display:flex;flex-direction:column;height:100vh}
+  header{display:flex;align-items:center;gap:16px;padding:12px 18px;background:linear-gradient(180deg,#1a2029,#141922);border-bottom:1px solid #262d3a}
+  .brand{display:flex;align-items:center;gap:11px}
+  .logo{width:34px;height:34px;border-radius:9px;background:radial-gradient(circle at 30% 30%,var(--ball),#d8821a);position:relative;flex:none;box-shadow:0 3px 10px rgba(247,163,37,.4)}
+  .logo::before,.logo::after{content:"";position:absolute;background:#10141c}
+  .logo::before{left:50%;top:3px;bottom:3px;width:1.6px;transform:translateX(-50%)}
+  .logo::after{top:50%;left:3px;right:3px;height:1.6px;transform:translateY(-50%)}
+  .brand h1{font-family:var(--font);font-weight:800;font-size:16px;letter-spacing:.5px;line-height:1}
+  .brand span{font-size:11px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase}
+  .spacer{flex:1}
+  .lang-btn{padding:7px 12px;border-radius:8px;background:var(--panel-2);border:1px solid #2b3340;color:var(--txt);font-family:var(--font);font-weight:700;font-size:12px;letter-spacing:.5px;cursor:pointer;transition:.15s}
+  .lang-btn:hover{background:#28303d;border-color:#3a4452}
+  #frameCount{font-size:12px;color:var(--muted)}
+  .body{display:flex;flex:1;min-height:0}
+  .side{width:248px;flex:none;background:var(--panel);border-right:1px solid #262d3a;display:flex;flex-direction:column;overflow-y:auto}
+  .group{padding:16px 16px 18px}
+  .group + .group{border-top:1px solid #232a36}
+  .group h2{font-family:var(--font);font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin-bottom:12px;font-weight:700}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 12px;border-radius:10px;background:var(--panel-2);color:var(--txt);font-family:var(--font);font-weight:600;font-size:13px;cursor:pointer;transition:.15s;border:1px solid #2b3340}
+  .btn:hover{background:#28303d;border-color:#3a4452}
+  .btn:active{transform:translateY(1px)}
+  .btn.full{margin-top:8px}
+  .btn.rec{background:var(--teamB);color:#fff;border-color:transparent}
+  .btn.rec:hover{background:#ff5066}
+  .btn.ghost{background:transparent}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .add-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .chip{display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:var(--panel-2);border:1px solid #2b3340;cursor:pointer;font-size:12.5px;font-weight:600;transition:.15s}
+  .chip:hover{border-color:#3a4452;background:#28303d}
+  .dot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+  .dot.a{background:var(--teamA)} .dot.b{background:var(--teamB)}
+  .dot.ball{background:radial-gradient(circle at 35% 35%,#fcc35a,var(--ball))}
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:20px;min-width:0;background:radial-gradient(1200px 600px at 50% -10%,#1b2330,#10141c 70%);position:relative;overflow:auto}
+  .court-wrap{position:relative;width:100%;max-width:920px}
+  svg.court{width:100%;height:auto;display:block;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.5),0 0 0 1px #2a3240;touch-action:none}
+  .token{cursor:grab}
+  .token:active{cursor:grabbing}
+  .token text{font-family:var(--font);font-weight:800;pointer-events:none;user-select:none}
+  .court-actions{width:100%;max-width:920px;margin-top:14px;display:flex;gap:10px}
+  .court-actions .btn.rec{flex:1;padding:15px;font-size:15px}
+  .timeline{width:100%;max-width:920px;margin-top:14px;background:var(--panel);border:1px solid #262d3a;border-radius:12px;padding:13px 16px;display:flex;align-items:center;gap:14px}
+  .play{width:46px;height:46px;border-radius:50%;flex:none;border:none;cursor:pointer;background:var(--accent);color:#1a1206;display:flex;align-items:center;justify-content:center;transition:.15s}
+  .play:hover{background:#ff8a47}
+  .play:disabled{opacity:.35;cursor:not-allowed}
+  .track{flex:1}
+  .track input{width:100%;accent-color:var(--accent);cursor:pointer}
+  .tlabel{font-size:12px;color:var(--muted);min-width:128px;text-align:right;font-variant-numeric:tabular-nums}
+  .frames{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;max-width:920px;width:100%;max-height:104px;overflow-y:auto}
+  .frame{padding:6px 10px;border-radius:8px;background:var(--panel-2);border:1px solid #2b3340;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:7px;font-weight:600}
+  .frame.active{border-color:var(--accent);background:#2a2113;color:var(--accent)}
+  .frame .x{color:var(--muted);font-weight:700}
+  .frame .x:hover{color:var(--teamB)}
+  .hint{font-size:12px;color:var(--muted);line-height:1.6;margin-top:8px}
+  .badge{position:absolute;top:14px;left:14px;z-index:5;background:rgba(255,59,84,.92);color:#fff;font-weight:700;font-size:12px;padding:7px 13px;border-radius:30px;display:flex;align-items:center;gap:8px;letter-spacing:.5px;box-shadow:0 4px 14px rgba(255,59,84,.4)}
+  .badge .pulse{width:9px;height:9px;border-radius:50%;background:#fff;animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  .field{margin-bottom:10px}
+  .field label{font-size:11px;color:var(--muted);display:block;margin-bottom:5px;font-weight:600}
+  select{width:100%;padding:9px 10px;border-radius:9px;background:var(--panel-2);color:var(--txt);border:1px solid #2b3340;font-family:var(--font);font-size:13px;cursor:pointer}
+  .empty{color:var(--muted);font-size:12px;font-style:italic}
+  .menu-btn{display:none;width:38px;height:38px;border-radius:9px;background:var(--panel-2);border:1px solid #2b3340;color:var(--txt);cursor:pointer;align-items:center;justify-content:center;font-size:18px}
+  @media(max-width:780px){
+    .side{position:absolute;left:0;top:0;bottom:0;z-index:20;transform:translateX(-100%);transition:.25s;box-shadow:8px 0 30px rgba(0,0,0,.5)}
+    .side.open{transform:none}
+    .menu-btn{display:flex}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <button class="menu-btn" id="menuBtn">☰</button>
+    <div class="brand">
+      <div class="logo"></div>
+      <div>
+        <h1 data-i18n="brandTitle">PRANCHETA TÁTICA</h1>
+        <span data-i18n="brandSub">Quadro magnético · basquete</span>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="lang-btn" id="langBtn">EN</button>
+    <div id="frameCount">0 quadros gravados</div>
+  </header>
+
+  <div class="body">
+    <aside class="side" id="side">
+      <div class="group">
+        <h2 data-i18n="addHeading">Adicionar à quadra</h2>
+        <div class="add-grid">
+          <div class="chip" data-add="a"><span class="dot a"></span><span data-i18n="teamA">Azul</span></div>
+          <div class="chip" data-add="b"><span class="dot b"></span><span data-i18n="teamB">Vermelho</span></div>
+        </div>
+        <div class="chip" style="margin-top:8px" data-add="ball"><span class="dot ball"></span><span data-i18n="ball">Bola</span></div>
+        <p class="hint" data-i18n="hintDrag">Arraste qualquer bolinha pela quadra para posicioná-la.</p>
+      </div>
+
+      <div class="group">
+        <h2 data-i18n="playHeading">Jogada</h2>
+        <p class="hint" data-i18n="hintRecord">Posicione as bolinhas e toque em “Gravar posição atual” (abaixo da quadra). Mova-as de novo, grave outro quadro. No play, elas se movem de um quadro ao próximo automaticamente.</p>
+        <button class="btn ghost full" id="resetBtn" data-i18n="resetBtn" disabled>Voltar ao 1º quadro</button>
+        <button class="btn ghost full" id="clearBtn" data-i18n="clearBtn" disabled>Limpar jogada</button>
+      </div>
+
+      <div class="group">
+        <h2 data-i18n="playbackHeading">Reprodução</h2>
+        <div class="field">
+          <label data-i18n="speedLabel">Velocidade</label>
+          <select id="speed">
+            <option value="0.5" data-i18n="speed05">0.5× lenta</option>
+            <option value="1" selected data-i18n="speed1">1× normal</option>
+            <option value="1.5" data-i18n="speed15">1.5× rápida</option>
+            <option value="2" data-i18n="speed2">2× muito rápida</option>
+          </select>
+        </div>
+        <div class="field">
+          <label data-i18n="loopLabel">Repetição</label>
+          <select id="loop">
+            <option value="0" selected data-i18n="loopOnce">Tocar uma vez</option>
+            <option value="1" data-i18n="loopRepeat">Repetir em loop</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+
+    <main class="stage" id="stage">
+      <div class="court-wrap">
+        <div class="badge" id="badge" style="display:none"><span class="pulse"></span> <span data-i18n="badgePlaying">REPRODUZINDO</span></div>
+        <svg class="court" id="court" viewBox="0 0 900 480"></svg>
+      </div>
+
+      <div class="court-actions">
+        <button class="btn rec" id="captureBtn" data-i18n="captureBtn">● Gravar posição atual</button>
+      </div>
+
+      <div class="timeline">
+        <button class="play" id="playBtn" disabled>
+          <svg width="18" height="18" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>
+        </button>
+        <div class="track">
+          <input type="range" id="seek" min="0" max="1" step="0.01" value="0" disabled>
+        </div>
+        <div class="tlabel" id="tlabel">Grave 2+ quadros</div>
+      </div>
+
+      <div class="frames" id="frames">
+        <span class="empty">Nenhum quadro gravado ainda. Posicione as bolinhas e clique em “Gravar posição atual”.</span>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const W=900, H=480, SVGNS="http://www.w3.org/2000/svg";
+  const court=document.getElementById('court');
+  const framesEl=document.getElementById('frames');
+  const seek=document.getElementById('seek');
+  const playBtn=document.getElementById('playBtn');
+  const tlabel=document.getElementById('tlabel');
+  const badge=document.getElementById('badge');
+  const frameCount=document.getElementById('frameCount');
+  const speedSel=document.getElementById('speed');
+  const loopSel=document.getElementById('loop');
+
+  const langBtn=document.getElementById('langBtn');
+
+  // ---- internacionalização (PT/EN) ----
+  const I18N={
+    pt:{
+      title:'Prancheta Tática — Basquete',
+      brandTitle:'PRANCHETA TÁTICA', brandSub:'Quadro magnético · basquete',
+      addHeading:'Adicionar à quadra', teamA:'Azul', teamB:'Vermelho', ball:'Bola',
+      hintDrag:'Arraste qualquer bolinha pela quadra para posicioná-la.',
+      playHeading:'Jogada',
+      hintRecord:'Posicione as bolinhas e toque em “Gravar posição atual” (abaixo da quadra). Mova-as de novo, grave outro quadro. No play, elas se movem de um quadro ao próximo automaticamente.',
+      resetBtn:'Voltar ao 1º quadro', clearBtn:'Limpar jogada',
+      playbackHeading:'Reprodução', speedLabel:'Velocidade',
+      speed05:'0.5× lenta', speed1:'1× normal', speed15:'1.5× rápida', speed2:'2× muito rápida',
+      loopLabel:'Repetição', loopOnce:'Tocar uma vez', loopRepeat:'Repetir em loop',
+      badgePlaying:'REPRODUZINDO', captureBtn:'● Gravar posição atual',
+      recordHint:'Grave 2+ quadros',
+      emptyFrames:'Nenhum quadro gravado ainda. Posicione as bolinhas e clique em “Gravar posição atual”.',
+      alertBall:'Só pode haver uma bola em quadra.',
+      alertTeam:'Cada time pode ter no máximo 5 jogadores em quadra.',
+      confirmClear:'Apagar toda a jogada gravada?',
+      framesCount:(n)=>n+(n===1?' quadro gravado':' quadros gravados'),
+      frameOf:(cur,total)=>`Quadro ${cur} / ${total}`,
+      frameLabel:(i)=>'Quadro '+i,
+      langOther:'EN'
+    },
+    en:{
+      title:'Tactic Board — Basketball',
+      brandTitle:'TACTIC BOARD', brandSub:'Magnetic board · basketball',
+      addHeading:'Add to court', teamA:'Blue', teamB:'Red', ball:'Ball',
+      hintDrag:'Drag any piece across the court to position it.',
+      playHeading:'Play',
+      hintRecord:'Position the pieces and tap “Record current position” (below the court). Move them again, record another frame. On play, they move from one frame to the next automatically.',
+      resetBtn:'Back to 1st frame', clearBtn:'Clear play',
+      playbackHeading:'Playback', speedLabel:'Speed',
+      speed05:'0.5× slow', speed1:'1× normal', speed15:'1.5× fast', speed2:'2× very fast',
+      loopLabel:'Repeat', loopOnce:'Play once', loopRepeat:'Loop',
+      badgePlaying:'PLAYING', captureBtn:'● Record current position',
+      recordHint:'Record 2+ frames',
+      emptyFrames:'No frames recorded yet. Position the pieces and click “Record current position”.',
+      alertBall:'There can only be one ball on the court.',
+      alertTeam:'Each team can have at most 5 players on the court.',
+      confirmClear:'Delete the entire recorded play?',
+      framesCount:(n)=>n+(n===1?' frame recorded':' frames recorded'),
+      frameOf:(cur,total)=>`Frame ${cur} / ${total}`,
+      frameLabel:(i)=>'Frame '+i,
+      langOther:'PT'
+    }
+  };
+  let lang=(navigator.language||navigator.userLanguage||'').toLowerCase().startsWith('pt')?'pt':'en';
+  let T=I18N[lang];
+  function applyLang(){
+    document.documentElement.lang = lang==='pt'?'pt-BR':'en';
+    document.title=T.title;
+    document.querySelectorAll('[data-i18n]').forEach(node=>{
+      const v=T[node.dataset.i18n];
+      if(typeof v==='string') node.textContent=v;
+    });
+    langBtn.textContent=T.langOther;
+    refreshUI();
+  }
+
+  let uidc=1; const uid=()=>uidc++;
+  let tokens=[];
+  let frames=[];        // [{id,x,y}...]
+  let progress=0;
+  let playing=false;
+  let rafId=null;
+  let dragId=null;
+
+  // ---- inicializar bolinhas ----
+  function init(){
+    const ys=[120,200,240,280,360];
+    for(let i=0;i<5;i++) tokens.push({id:uid(),team:'a',label:String(i+1),x:230,y:ys[i]});
+    for(let i=0;i<5;i++) tokens.push({id:uid(),team:'b',label:String(i+1),x:W-230,y:ys[i]});
+    tokens.push({id:uid(),team:'ball',label:'',x:W/2,y:H/2});
+  }
+
+  function el(name,attrs){
+    const e=document.createElementNS(SVGNS,name);
+    for(const k in attrs) e.setAttribute(k,attrs[k]);
+    return e;
+  }
+  function teamColor(t){return t==='a'?'var(--teamA)':t==='b'?'var(--teamB)':'var(--ball)';}
+
+  // ---- desenhar quadra ----
+  // Desenha uma metade da quadra (cesta + garrafão + linha de 3) de forma
+  // espelhada. baseX = linha de fundo; dir = +1 (esquerda) ou -1 (direita).
+  function drawHalf(g, baseX, dir){
+    const cy=H/2;
+    const bx=baseX+dir*49;        // centro do aro (~1,575 m do fundo)
+    const keyLen=180, keyHW=76;   // garrafão: comprido (fundo→lance livre) e mais estreito
+    const ftX=baseX+dir*keyLen;   // linha de lance livre
+    const r3=210, dy=200;         // raio do arco de 3 e afastamento dos cantos
+    const arcX=bx+dir*Math.sqrt(r3*r3-dy*dy); // onde a reta encontra o arco
+    const sweep=dir>0?1:0;
+
+    // garrafão (área restritiva) + círculo do lance livre
+    const keyX=dir>0?baseX:baseX-keyLen;
+    g.appendChild(el('rect',{x:keyX,y:cy-keyHW,width:keyLen,height:keyHW*2}));
+    g.appendChild(el('circle',{cx:ftX,cy,r:58}));
+
+    // linha de 3 pontos: dois trechos retos nos cantos + arco até a cesta
+    g.appendChild(el('path',{d:`M${baseX} ${cy-dy} L${arcX} ${cy-dy} `+
+      `A${r3} ${r3} 0 0 ${sweep} ${arcX} ${cy+dy} L${baseX} ${cy+dy}`}));
+
+    // tabela + haste + aro
+    const bbX=baseX+dir*37;
+    g.appendChild(el('line',{x1:bbX,y1:cy-28,x2:bbX,y2:cy+28,'stroke-width':'4'}));
+    g.appendChild(el('line',{x1:bbX,y1:cy,x2:bx-dir*7,y2:cy}));
+    g.appendChild(el('circle',{cx:bx,cy,r:7}));
+
+    // semicírculo da área de não-carga (sob a cesta)
+    g.appendChild(el('path',{d:`M${bx} ${cy-39} A39 39 0 0 ${sweep} ${bx} ${cy+39}`}));
+  }
+
+  function drawCourt(){
+    const defs=el('defs',{});
+    const grad=el('linearGradient',{id:'wood',x1:'0',y1:'0',x2:'1',y2:'0'});
+    grad.appendChild(el('stop',{offset:'0','stop-color':'#000','stop-opacity':'0'}));
+    grad.appendChild(el('stop',{offset:'0.5','stop-color':'#fff','stop-opacity':'.5'}));
+    grad.appendChild(el('stop',{offset:'1','stop-color':'#000','stop-opacity':'0'}));
+    defs.appendChild(grad); court.appendChild(defs);
+
+    court.appendChild(el('rect',{x:0,y:0,width:W,height:H,fill:'var(--court)'}));
+    court.appendChild(el('rect',{x:0,y:0,width:W,height:H,fill:'url(#wood)',opacity:'0.18'}));
+
+    const g=el('g',{stroke:'var(--line)','stroke-width':'2.4',fill:'none'});
+    // perímetro, linha central e círculo central
+    g.appendChild(el('rect',{x:14,y:14,width:W-28,height:H-28}));
+    g.appendChild(el('line',{x1:W/2,y1:14,x2:W/2,y2:H-14}));
+    g.appendChild(el('circle',{cx:W/2,cy:H/2,r:58}));
+    // as duas metades (espelhadas)
+    drawHalf(g, 14,   1);
+    drawHalf(g, W-14,-1);
+    court.appendChild(g);
+  }
+
+  // ---- renderizar bolinhas ----
+  let tokenLayer=null;
+  function renderTokens(){
+    if(tokenLayer) tokenLayer.remove();
+    tokenLayer=el('g',{});
+    tokens.forEach(t=>{
+      const grp=el('g',{class:'token','data-id':t.id});
+      if(t.team==='ball'){
+        grp.appendChild(el('circle',{cx:t.x,cy:t.y,r:13,fill:teamColor(t.team),stroke:'#7a4a08','stroke-width':1.5}));
+        grp.appendChild(el('path',{d:`M${t.x-13} ${t.y} h26 M${t.x} ${t.y-13} v26`,stroke:'#7a4a08','stroke-width':1.3,fill:'none'}));
+      }else{
+        grp.appendChild(el('circle',{cx:t.x,cy:t.y,r:17,fill:teamColor(t.team),stroke:'rgba(255,255,255,.85)','stroke-width':2.5}));
+        const txt=el('text',{x:t.x,y:t.y+5.5,'font-size':17,fill:'#fff','text-anchor':'middle'});
+        txt.textContent=t.label;
+        grp.appendChild(txt);
+      }
+      grp.addEventListener('mousedown',startDrag(t.id));
+      grp.addEventListener('touchstart',startDrag(t.id),{passive:false});
+      tokenLayer.appendChild(grp);
+    });
+    court.appendChild(tokenLayer);
+  }
+
+  // ---- arrastar ----
+  function toCourt(e){
+    const r=court.getBoundingClientRect();
+    const cx=e.touches?e.touches[0].clientX:e.clientX;
+    const cy=e.touches?e.touches[0].clientY:e.clientY;
+    return {x:(cx-r.left)/r.width*W, y:(cy-r.top)/r.height*H};
+  }
+  function startDrag(id){return function(e){ if(playing) return; e.preventDefault(); dragId=id; };}
+  function onMove(e){
+    if(dragId==null) return;
+    if(e.cancelable) e.preventDefault();   // segura a tela: não rola/zooma ao arrastar no celular
+    const p=toCourt(e);
+    const t=tokens.find(t=>t.id===dragId); if(!t) return;
+    t.x=Math.max(24,Math.min(W-24,p.x));
+    t.y=Math.max(24,Math.min(H-24,p.y));
+    renderTokens();
+  }
+  function onUp(){dragId=null;}
+  window.addEventListener('mousemove',onMove);
+  window.addEventListener('touchmove',onMove,{passive:false});
+  window.addEventListener('mouseup',onUp);
+  window.addEventListener('touchend',onUp);
+
+  // ---- gravar quadros ----
+  function captureFrame(){
+    frames.push(tokens.map(t=>({id:t.id,x:t.x,y:t.y})));
+    progress=frames.length-1;
+    refreshUI();
+  }
+  function deleteFrame(i){
+    frames.splice(i,1);
+    if(progress>frames.length-1) progress=Math.max(0,frames.length-1);
+    refreshUI();
+  }
+  function goToFrame(i){
+    const snap=frames[i]; if(!snap) return;
+    snap.forEach(s=>{const t=tokens.find(t=>t.id===s.id); if(t){t.x=s.x;t.y=s.y;}});
+    progress=i; renderTokens(); refreshUI();
+  }
+
+  // ---- interpolação ----
+  function applyInterp(p){
+    const i=Math.floor(p), frac=p-i;
+    const a=frames[i], b=frames[Math.min(i+1,frames.length-1)];
+    if(!a) return;
+    tokens.forEach(t=>{
+      const pa=a.find(s=>s.id===t.id), pb=b.find(s=>s.id===t.id);
+      if(!pa) return;
+      t.x=pb?pa.x+(pb.x-pa.x)*frac:pa.x;
+      t.y=pb?pa.y+(pb.y-pa.y)*frac:pa.y;
+    });
+    renderTokens();
+  }
+
+  // ---- reprodução ----
+  function play(){
+    if(frames.length<2) return;
+    if(rafId) cancelAnimationFrame(rafId);
+    playing=true; badge.style.display='flex';
+    playBtn.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="1.5" fill="currentColor"/></svg>';
+    let cur=progress>=frames.length-1?0:progress;
+    let last=performance.now();
+    applyInterp(cur); updateSeek(cur);
+    function step(now){
+      const segDur=1100/parseFloat(speedSel.value);
+      const dt=now-last; last=now;
+      cur+=dt/segDur;
+      if(cur>=frames.length-1){
+        applyInterp(frames.length-1); updateSeek(frames.length-1);
+        if(loopSel.value==='1'){ cur=0; last=performance.now(); rafId=requestAnimationFrame(step); return; }
+        progress=frames.length-1; stop(); return;
+      }
+      applyInterp(cur); updateSeek(cur);
+      rafId=requestAnimationFrame(step);
+    }
+    rafId=requestAnimationFrame(step);
+  }
+  function stop(){
+    playing=false; badge.style.display='none';
+    if(rafId){cancelAnimationFrame(rafId);rafId=null;}
+    playBtn.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
+    refreshUI();
+  }
+  function updateSeek(p){
+    progress=p; seek.value=p;
+    tlabel.textContent=T.frameOf(Math.min(frames.length,Math.floor(p)+1),frames.length);
+    updateActiveChip();
+  }
+
+  // ---- adicionar bolinhas ----
+  function addToken(team){
+    const count=tokens.filter(t=>t.team===team).length;
+    const max=team==='ball'?1:5;   // 5 jogadores por time, 1 bola
+    if(count>=max){
+      alert(team==='ball' ? T.alertBall : T.alertTeam);
+      return;
+    }
+    tokens.push({id:uid(),team,label:team==='ball'?'':String(count+1),
+      x:team==='b'?W-130:130, y:60+(count*40)%(H-120)});
+    renderTokens();
+  }
+
+  // ---- UI ----
+  function refreshUI(){
+    frameCount.textContent=T.framesCount(frames.length);
+    const has2=frames.length>=2;
+    playBtn.disabled=!has2;
+    seek.disabled=!has2;
+    seek.max=Math.max(1,frames.length-1);
+    document.getElementById('resetBtn').disabled=frames.length===0;
+    document.getElementById('clearBtn').disabled=frames.length===0;
+    tlabel.textContent = has2 ? T.frameOf(Math.min(frames.length,Math.floor(progress)+1),frames.length) : T.recordHint;
+
+    // lista de quadros
+    framesEl.innerHTML='';
+    if(frames.length===0){
+      const s=document.createElement('span'); s.className='empty';
+      s.textContent=T.emptyFrames;
+      framesEl.appendChild(s); return;
+    }
+    frames.forEach((f,i)=>{
+      const d=document.createElement('div'); d.className='frame'; d.dataset.i=i;
+      if(Math.floor(progress)===i && frames.length>1) d.classList.add('active');
+      d.appendChild(document.createTextNode(T.frameLabel(i+1)));
+      const x=document.createElement('span'); x.className='x'; x.textContent='✕';
+      x.addEventListener('click',(ev)=>{ev.stopPropagation();stop();deleteFrame(i);});
+      d.appendChild(x);
+      d.addEventListener('click',()=>{stop();goToFrame(i);});
+      framesEl.appendChild(d);
+    });
+  }
+  function updateActiveChip(){
+    [...framesEl.children].forEach(c=>{
+      if(c.dataset.i!=null) c.classList.toggle('active', Math.floor(progress)===parseInt(c.dataset.i,10) && frames.length>1);
+    });
+  }
+
+  // ---- eventos ----
+  document.querySelectorAll('[data-add]').forEach(c=>c.addEventListener('click',()=>addToken(c.dataset.add)));
+  document.getElementById('captureBtn').addEventListener('click',captureFrame);
+  document.getElementById('resetBtn').addEventListener('click',()=>{stop();goToFrame(0);});
+  document.getElementById('clearBtn').addEventListener('click',()=>{
+    if(confirm(T.confirmClear)){frames=[];progress=0;stop();}
+  });
+  playBtn.addEventListener('click',()=>{ playing?stop():play(); });
+  seek.addEventListener('input',(e)=>{
+    stop(); const p=parseFloat(e.target.value);
+    if(frames.length){applyInterp(p);updateSeek(p);}
+  });
+  document.getElementById('menuBtn').addEventListener('click',()=>document.getElementById('side').classList.toggle('open'));
+  langBtn.addEventListener('click',()=>{ lang=lang==='pt'?'en':'pt'; T=I18N[lang]; applyLang(); });
+
+  // ---- start ----
+  init(); drawCourt(); renderTokens(); applyLang();
+
+  // expor p/ testes
+  window.__tac={
+    get frames(){return frames;}, get tokens(){return tokens;},
+    get progress(){return progress;}, get playing(){return playing;},
+    capture:captureFrame, play, stop, addToken,
+    setToken:(idx,x,y)=>{tokens[idx].x=x;tokens[idx].y=y;renderTokens();}
+  };
+})();
+</script>
+</body>
+</html>
